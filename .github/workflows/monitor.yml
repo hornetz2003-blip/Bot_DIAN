@@ -13,7 +13,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install playwright requests && playwright install --with-deps chromium
-      - run: python bot_citas_dian.py --una-vez
+      - run: python bot_citas_dian.py --probar-aviso
         env:
           WA_TELEFONO: ${{ secrets.WA_TELEFONO }}
           WA_APIKEY: ${{ secrets.WA_APIKEY }}
