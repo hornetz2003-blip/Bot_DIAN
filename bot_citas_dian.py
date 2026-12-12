@@ -25,7 +25,7 @@ WA_APIKEY = os.getenv("WA_APIKEY", "")
 CORREO = os.getenv("CORREO", "")
 CORREO_CLAVE = os.getenv("CORREO_CLAVE", "")
 
-PASOS = [r"Agendar\s+cita", r"Persona\s+Natural",
+PASOS = [r"Agendar\s*cita", r"Persona\s*Natural",
          r"Video\s*-?\s*atenci[oó]n", r"Devoluciones"]
 SIN_CUPO = re.compile(r"No se encontraron", re.I)
 CON_CUPO = re.compile(r"devoluci[oó]n y/o compensaci[oó]n", re.I)
@@ -61,6 +61,7 @@ def revisar(navegador, ver=False):
         if resp and resp.status in (403, 429):
             return "bloqueado"
         for paso in PASOS:
+            print("Paso:", paso, flush=True)
             pagina.get_by_text(re.compile(paso, re.I)).locator("visible=true").first.click(timeout=20000)
             pagina.wait_for_timeout(2000)
         pagina.wait_for_timeout(5000)
