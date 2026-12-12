@@ -1,0 +1,27 @@
+name: Citas DIAN
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright requests && playwright install --with-deps chromium
+      - run: python bot_citas_dian.py --una-vez
+        env:
+          WA_TELEFONO: ${{ secrets.WA_TELEFONO }}
+          WA_APIKEY: ${{ secrets.WA_APIKEY }}
+          CORREO: ${{ secrets.CORREO }}
+          CORREO_CLAVE: ${{ secrets.CORREO_CLAVE }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captura
+          path: duda.png
+          if-no-files-found: ignore
