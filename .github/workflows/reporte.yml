@@ -1,0 +1,44 @@
+name: Reporte diario
+on:
+  schedule:
+    - cron: "0 23 * * *"   # 6 pm Colombia
+  workflow_dispatch:
+permissions:
+  actions: read
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+          CORREO: ${{ secrets.CORREO }}
+          CORREO_CLAVE: ${{ secrets.CORREO_CLAVE }}
+        shell: python
+        run: |
+          import json, os, smtplib, urllib.request
+          from datetime import datetime, timedelta, timezone
+          from email.message import EmailMessage
+
+          hoy = datetime.now(timezone(timedelta(hours=-5))).replace(hour=0, minute=0, second=0, microsecond=0)
+          desde = hoy.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          corridas, pagina = [], 1
+          while True:
+              url = (f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+                     f"/actions/workflows/monitor.yml/runs?created=%3E%3D{desde}&per_page=100&page={pagina}")
+              req = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ['TOKEN']}"})
+              lote = json.load(urllib.request.urlopen(req, timeout=30))["workflow_runs"]
+              corridas += lote
+              if len(lote) < 100:
+                  break
+              pagina += 1
+
+          bien = sum(c["conclusion"] == "success" for c in corridas)
+          mal = sum(c["conclusion"] in ("failure", "timed_out", "cancelled") for c in corridas)
+          m = EmailMessage()
+          m["Subject"] = f"Reporte bot DIAN {hoy:%d/%m}: {bien} bien, {mal} con fallo"
+          m["From"] = m["To"] = os.environ["CORREO"]
+          m.set_content(f"Revisiones de hoy: {len(corridas)}\nCompletadas: {bien}\nCon fallo: {mal}\n"
+                        + ("\nATENCIÓN: el bot no está revisando bien." if mal or not bien else "\nEl bot está funcionando."))
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s:
+              s.login(os.environ["CORREO"], os.environ["CORREO_CLAVE"])
+              s.send_message(m)
